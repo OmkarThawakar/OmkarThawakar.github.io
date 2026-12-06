@@ -180,7 +180,7 @@ let dayEnv, duskEnv;
   duskEnv = pm.fromScene(es, .02).texture;
   scene.environment = dayEnv;
 }
-const hemi = new THREE.HemisphereLight(0xeef2f7, 0x8d7f6d, .95); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xeef2f7, 0xb3a690, .95); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2e2, 2.3);
 sun.position.set(-15, 24, 21); sun.target.position.set(7,0,-4);
 sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
@@ -1434,6 +1434,11 @@ const STY = {
 };
 
 STY['i-4fd'] = {...STY['i-4f'], lay:'D'};
+// from Omkar's own sketch: dressing room back-left, sleeping nook back-right, living room across the front
+STY['i-4fe'] = {...STY['i-4f'], lay:'E', bath:'E'};
+STY['i-4ff'] = {...STY['i-a2c'], ext:'4f', lay:'E', bath:'E', kit:'B', screen:null};
+// the sketch turned round: sleeping nook by the side window, dressing room by the stair door
+STY['i-4fg'] = {...STY['i-4fc'], lay:'F', bath:'F'};
 
 const grp = (p,x,y,z,ry=0) => { const s = new THREE.Group(); s.position.set(x,y,z); s.rotation.y = ry; p.add(s); return s; };
 function CY(p,x,y0,y1,z,r0,m,r1=r0,seg=28){ const c = new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,y1-y0,seg),m); c.position.set(x,(y0+y1)/2,z); p.add(c); return c; }
@@ -1558,6 +1563,28 @@ function fVanity(s,L,P,n=1){
   if (n === 1){ CY(s,.15,.84,1.0,.3,.06,IM.pot,.07); shrub(s,.15,.98,.3,.11); B(s,L-.25,L-.08,.84,.9,.12,.32,IM.cream); }
   else { CY(s,L/2,.84,1.0,.3,.06,IM.pot,.07); shrub(s,L/2,.98,.3,.11); }
 }
+function fBasin(s,L,P){   // wash basin outside the washroom, with a tall open rack of towels beside it
+  const r = .4, m = P.van, d = .35;
+  B(s,0,.02,0,1.9,0,d,m); B(s,r-.02,r,0,1.9,0,d,m); B(s,0,r,1.88,1.9,0,d,m); B(s,.02,r-.02,0,.012,0,.3,M.black);
+  const tw = [P.sheet,P.throw,P.cushion,P.drape,P.cushion2];
+  [.08,.5,.92,1.34].forEach((y,k) => { B(s,.02,r-.02,y,y+.025,0,d,m); if (k < 3) [0,1].forEach(j => CY(s,.1+j*.18,y+.025,y+.13,.2,.055,tw[(k*2+j)%tw.length],.055)); });
+  CY(s,.2,1.365,1.5,.18,.06,IM.pot,.07); shrub(s,.2,1.48,.18,.1);
+  fVanity(grp(s,r,0,0),L-r,P);
+}
+function fRack(s,len,P,h=2.0){   // open clothes rack: hanging rail, folded clothes above, boxes below
+  const d = .42, m = P.ward, cols = [P.sheet,P.throw,P.cushion,P.cushion2,P.drape,P.duvet];
+  B(s,0,.03,0,h,0,d,m); B(s,len-.03,len,0,h,0,d,m); B(s,0,len,h-.03,h,0,d,m); B(s,.03,len-.03,.28,.31,0,d,m); B(s,.03,len-.03,h-.36,h-.33,0,d,m);
+  B(s,.03,len-.03,h-.47,h-.455,d/2-.01,d/2+.01,M.black);
+  let x = .08, i = 0; while (x < len-.1){ const w = .028+((i*5)%3)*.01; B(s,x,x+w,h-1.32+((i*7)%3)*.09,h-.5,d/2-.19,d/2+.19,cols[i%6]); x += w+.025; i++; }
+  for (let k=0; k<Math.floor((len-.06)/.26); k++) B(s,.06+k*.26,.28+k*.26,h-.33,h-.2-((k*3)%2)*.03,.05,.37,cols[(k+2)%6]);
+  for (let k=0; k<Math.floor((len-.06)/.3); k++) B(s,.06+k*.3,.32+k*.3,.31,.52,.06,.38,k%2 ? IM.cream : P.wood);
+}
+function fShoe(s,len,P){   // footwear cabinet with slatted doors and a tray on top
+  B(s,0,len,.08,1.0,0,.35,P.ward); B(s,.02,len-.02,0,.08,.03,.32,M.black); B(s,0,len,1.0,1.03,0,.36,P.deskT);
+  const n = Math.max(1,Math.round(len/.4));
+  for (let i=0;i<n;i++){ const a = len*i/n, b = len*(i+1)/n; for (let y = .16; y < .94; y += .07) B(s,a+.03,b-.03,y,y+.025,.35,.358,P.ward === P.deskT ? M.black : P.deskT); if (i) B(s,a-.004,a+.004,.08,1.0,.35,.353,M.black); }
+  B(s,.08,.38,1.03,1.05,.06,.28,M.black); CY(s,len-.18,1.03,1.16,.18,.06,IM.pot,.07); shrub(s,len-.18,1.14,.18,.1);
+}
 function plant(g,x,y,z,h=1.1,r=.3,pm=IM.pot){
   const ph = Math.min(.42,.28*h+.12); CY(g,x,y,y+ph,z,r*.6,pm,r*.72);
   B(g,x-.012,x+.012,y+ph,y+h*.7,z-.012,z+.012,M.trunk);
@@ -1597,10 +1624,12 @@ function interiorFF(g, S, cut){
   B(g,xr,XW,H1,H1+PH,ZR,ZR+.2,M.white);
 
   // walls
-  const dx = a2 ? [4.0,5.1] : [4.5,5.45], wx = a2 ? [.7,3.75] : [.8,4.05], wd = L === 'B' ? [1.2,2.0] : L === 'A' ? [3.35,4.15] : [3.85,4.65];
+  const dx = a2 ? [4.0,5.1] : [4.5,5.45], wx = a2 ? [.7,3.75] : [.8,4.05], wd = (L === 'B' || L === 'E') ? [1.2,2.0] : L === 'A' ? [3.35,4.15] : [3.85,4.65];
   wallX(g,.2,xr,ZR,zb0,H1,T,[[wd[0],wd[1],H1,H1+2.1]]);
   wallZ(g,zb0,zf-.2,.2,.4,H1,T,[[-6.85,-5.35,H1+.6,H1+2.2]]);
-  wallX(g,.2,XL,zf-.2,zf,H1,T,[[wx[0],wx[1],H1+.4,YC-.4],[dx[0],dx[1],H1,H1+2.3],...(!a2 && !cut ? [[.8,XL-.4,YC+.2,YC+.7]] : [])]);
+  const fops = [[wx[0],wx[1],H1+.4,YC-.4],[dx[0],dx[1],H1,H1+2.3]];   // picture window and deck door; the clerestory strip is a separate band above
+  if (!a2 && !cut){ wallX(g,.2,XL,zf-.2,zf,H1,YC+.2,fops); wallX(g,.2,XL,zf-.2,zf,YC+.2,T,[[.8,XL-.4,YC+.2,YC+.7]]); }
+  else wallX(g,.2,XL,zf-.2,zf,H1,T,fops);
   wallZ(g,zb0,ZT,XL-.05,XL+.05,H1,T,[[-5.9,-5.1,H1,H1+2.1]]);
   if (L === 'A'){ wallZ(g,zb0,-5.95,3.1,3.2,H1,T); wallX(g,3.2,XL-.05,-6.05,-5.95,H1,T,[[3.85,4.65,H1,H1+2.1]]); }
   else if (L === 'B'){
@@ -1609,6 +1638,17 @@ function interiorFF(g, S, cut){
     if (S.screen){ TB(g,1.55,2.6,H1+.95,top(H1+2.35),-5.26,-5.24,S.screen === 'jaali' ? IM.jaali : IM.shoji,.35);
       [[1.55,1.6],[2.55,2.6]].forEach(([a,b]) => B(g,a,b,H1+.95,top(H1+2.35),-5.31,-5.19,S.wood)); B(g,1.55,2.6,H1+.92,H1+.97,-5.31,-5.19,S.wood); }
   } else if (L === 'D'){ wallX(g,.85,4.95,-6.28,-6.18,H1,T); wallZ(g,-7.05,-6.28,.85,.95,H1,T); wallX(g,.4,.85,-7.05,-6.95,H1,T); }
+  else if (L === 'E'){   // partitions stop at 8 ft so the high ceiling and the clerestory light carry over them
+    const hp = top(fy+2.4);
+    wallX(g,.4,2.2,-5.3,-5.2,H1,hp);                                   // dressing room front, entrance 2.2..2.95
+    wallZ(g,zb0,-5.25,2.95,3.05,H1,hp,[[-7.4,-6.6,H1,H1+2.1]]);        // dressing room | nook, door into the nook
+    wallX(g,3.05,XL-.05,-6.05,-5.95,H1,hp);                            // nook front
+  } else if (L === 'F'){
+    const hp = top(fy+2.4);
+    wallZ(g,zb0,-5.25,2.9,3.0,H1,hp,[[-6.95,-6.15,H1,H1+2.1]]);        // nook | dressing room, door into the nook
+    wallX(g,.4,2.9,-5.3,-5.2,H1,hp);                                   // nook front
+    wallX(g,3.0,XL-.05,-6.05,-5.95,H1,hp,[[3.1,3.9,H1,H1+2.1]]);        // dressing room front with its door
+  }
   else wallX(g,1.25,XL-.05,-6.25,-6.15,H1,T);
   const tTop = cut ? T : 6.5;
   wallZ(g,ZT,ZS,XL,XL+.2,0,tTop); wallZ(g,ZT,ZS,XS-.2,XS,0,tTop);
@@ -1703,7 +1743,17 @@ function interiorFF(g, S, cut){
       const cx = (sa+sb)/2; B(g,cx-.04,cx+.04,fy+2.12,fy+2.16,wz,-9.55,M.black); CY(g,cx,fy+2.1,fy+2.12,-9.55,.13,M.black);
       B(g,cx-.3,cx+.3,fy+1.05,fy+1.38,wz,wz+.015,M.black); B(g,sa,sb,fy,fy+.005,-9.9,-9.85,M.black);
     };
-    if (S.bath === 'B'){
+    const towels = x => { B(g,x-.3,x+.3,fy,fy+1.55,wz,wz+.32,P.van); [.4,.8,1.2].forEach(y => B(g,x-.28,x+.28,fy+y,fy+y+.02,wz+.02,wz+.32,M.black));
+      [[.42,P.sheet],[.82,P.throw],[1.22,P.drape]].forEach(([y,m]) => B(g,x-.22,x+.22,fy+y+.02,fy+y+.14,wz+.05,wz+.28,m)); };
+    if (S.bath === 'E'){   // basin outside in the dressing room: shower at the far end, WC in the middle, towel shelves by the door
+      shower(3.55,x1,3.55); TB(g,x0,3.55,H1,H1+1.2,wz,wz+.012,P.washW,1.2); TB(g,x0,x0+.012,H1,H1+1.2,wz,ZR,P.washW,1.2);
+      fWC(grp(g,2.75,fy,wz),P); towels(1.45);
+      B(g,2.35,3.05,fy+1.0,fy+1.03,ZR-.07,ZR-.04,M.black); B(g,2.4,2.7,fy+.45,fy+1.0,ZR-.09,ZR-.05,P.drape); B(g,2.75,3.0,fy+.55,fy+1.0,ZR-.09,ZR-.05,P.throw);
+    } else if (S.bath === 'F'){
+      shower(x0,2.35,2.35); TB(g,2.35,x1,H1,H1+1.2,wz,wz+.012,P.washW,1.2); TB(g,x1-.012,x1,H1,H1+1.2,wz,ZR,P.washW,1.2);
+      fWC(grp(g,2.95,fy,wz),P); towels(4.2);
+      B(g,2.55,3.25,fy+1.0,fy+1.03,ZR-.07,ZR-.04,M.black); B(g,2.6,2.9,fy+.45,fy+1.0,ZR-.09,ZR-.05,P.drape); B(g,2.95,3.2,fy+.55,fy+1.0,ZR-.09,ZR-.05,P.throw);
+    } else if (S.bath === 'B'){
       shower(3.35,x1,3.35); TB(g,x0,3.35,H1,H1+1.2,wz,wz+.012,P.washW,1.2); TB(g,x0,x0+.012,H1,H1+1.2,wz,ZR,P.washW,1.2);
       fWC(grp(g,2.75,fy,wz),P); fVanity(grp(g,x0,fy,-9.15,Math.PI/2),1.1,P);
       B(g,2.35,3.05,fy+1.0,fy+1.03,ZR-.07,ZR-.04,M.black); B(g,2.4,2.7,fy+.45,fy+1.0,ZR-.09,ZR-.05,P.drape); B(g,2.75,3.0,fy+.55,fy+1.0,ZR-.09,ZR-.05,P.throw);
@@ -1759,6 +1809,45 @@ function interiorFF(g, S, cut){
     else fSofa(grp(g,3.75,fy,-3.6,-Math.PI/2),.85,P,1,P.chair,P.chairC);
     floorLamp(g,2.98,fy,-5.0,P); plant(g,.62,fy,-3.05,1.2,.28);
     desk();
+  } else if (L === 'E'){
+    // dressing room, back on the gate side, lit by the side window
+    fWard(grp(g,.4,fy,-6.95,Math.PI/2),1.16,ch,P);                       // rack on the gate wall
+    fBasin(grp(g,2.05,fy,zb0),.85,P);                                    // basin and towel rack by the washroom door
+    fDress(grp(g,1.25,fy,-5.3,Math.PI),.8,P); fStool(grp(g,.85,fy,-6.0),P.chairC);   // mirror on the front wall
+    fRack(grp(g,1.95,fy,-5.3,Math.PI),.65,P);                            // open clothes rack
+    fShoe(grp(g,2.95,fy,-6.55,-Math.PI/2),.8,P);                         // footwear by the entrance
+    rug(g,.9,2.3,-7.45,-6.25,P.rug); B(g,.4,.47,fy+.02,top(YC-.05),-7.15,-6.87,P.drape);
+    // sleeping nook: bed head against the stair-side wall
+    bedWall(grp(g,XL-.05,0,0,-Math.PI/2),P,zb0,-6.05,0,T,fy);
+    fBed(grp(g,XL-.05,fy,-7.3,-Math.PI/2),1.52,2.0,P); fNight(grp(g,XL-.05,fy,-6.33,-Math.PI/2),P);
+    CY(g,5.68,fy+.52,fy+.55,-6.33,.07,M.black); B(g,5.67,5.69,fy+.55,fy+.85,-6.34,-6.32,M.black); CY(g,5.68,fy+.8,fy+.97,-6.33,.12,P.shade,.08);
+    rug(g,3.15,3.85,-7.95,-6.2,P.rug);
+    // living room across the front
+    rug(g,.95,3.45,-5.0,-3.0,P.rug);
+    fSofa(grp(g,.42,fy,-4.0,Math.PI/2),2.1,P); fCoffee(grp(g,1.95,fy,-4.0),P);
+    if (P.chairType === 'rattan' || P.chairType === 'lounge') fLounge(grp(g,3.35,fy,-4.0,-Math.PI/2),P);
+    else fSofa(grp(g,3.45,fy,-4.0,-Math.PI/2),.85,P,1,P.chair,P.chairC);
+    curtains(false); floorLamp(g,1.95,fy,-5.0,P); plant(g,3.4,fy,-5.6,1.2,.26);
+    artW(face(g,'F',-5.2),.6,1.75,fy+1.3,fy+1.95,P.art[0]); artW(face(g,'F',-5.95),4.1,5.3,fy+1.3,fy+1.95,P.art[1]); desk();
+  } else if (L === 'F'){
+    // sleeping nook on the gate side, the side window beside the bed
+    bedWall(g,P,.4,2.9,zb0,T,fy);
+    fBed(grp(g,1.65,fy,zb0+.05),1.52,2.05,P); fNight(grp(g,.64,fy,zb0+.05),P); fNight(grp(g,2.66,fy,zb0+.05),P);
+    sconce(g,.64,fy+1.3,zb0+.04,P); sconce(g,2.66,fy+1.3,zb0+.04,P);
+    B(g,.4,.47,fy+.02,top(YC-.05),-7.15,-6.87,P.drape); B(g,.4,.47,fy+.02,top(YC-.05),-5.62,-5.33,P.drape); rug(g,.7,2.6,-6.35,-5.45,P.rug);
+    // dressing room by the stair door
+    fBasin(grp(g,3.05,fy,zb0),.75,P);
+    fWard(grp(g,XL-.05,fy,zb0,-Math.PI/2),1.4,ch,P);
+    fRack(grp(g,3.0,fy,-7.0,Math.PI/2),.55,P);
+    fDress(grp(g,5.0,fy,-6.05,Math.PI),.8,P); fStool(grp(g,4.6,fy,-6.75),P.chairC);
+    fShoe(grp(g,5.85,fy,-6.05,Math.PI),.8,P);
+    // living room: sofa with its back to the nook, facing the picture window
+    rug(g,.6,3.55,-4.95,-2.98,P.rug);
+    fSofa(grp(g,1.65,fy,-5.2,0),2.1,P); fCoffee(grp(g,1.65,fy,-3.65),P);
+    if (P.chairType === 'rattan' || P.chairType === 'lounge') fLounge(grp(g,3.45,fy,-3.8,-Math.PI/2),P);
+    else fSofa(grp(g,3.5,fy,-3.8,-Math.PI/2),.85,P,1,P.chair,P.chairC);
+    curtains(false); floorLamp(g,.68,fy,-3.08,P);
+    artW(face(g,'F',-5.2),1.0,2.3,fy+1.3,fy+1.95,P.art[1]); desk();
   } else if (L === 'D'){
     // closet 18 x 6 ft behind the bed wall, entered on the right by the stair door; the wall steps back around the side window
     fWard(grp(g,1.4,fy,zb0,0),2.4,ch,P); fWard(grp(g,4.7,fy,zb0,0),1.19,ch,P);
@@ -1796,12 +1885,12 @@ function interiorFF(g, S, cut){
     if (S.kit === 'B'){
       fTall(grp(g,kx0,fy,zb0),P,Math.min(2.3,T-fy-.02)); fKitch(grp(g,kx0+.62,fy,zb0),kx1-kx0-.62,P,false);
       fBistro(g,kx0+.75,-6.72,P);
-      if (!cut) pendant(g,kx0+.75,YC,-6.72,.95,P);
+      if (!cut) pendant(g,kx0+.75,CE,-6.72,.95+CE-YC,P);
     } else if (S.kit === 'C'){
       fKitch(grp(g,kx0,fy,-6.15,Math.PI/2),1.96,P);
       B(g,kx1-.36,kx1,fy+1.0,fy+1.04,-7.95,-6.45,P.wood); B(g,kx1-.03,kx1,fy+.6,fy+1.0,-7.9,-7.8,M.black); B(g,kx1-.03,kx1,fy+.6,fy+1.0,-6.6,-6.5,M.black);
       fStool(grp(g,kx1-.62,fy,-7.55),P.chairC,.72,.18); fStool(grp(g,kx1-.62,fy,-6.9),P.chairC,.72,.18);
-      if (!cut){ pendant(g,kx1-.3,YC,-7.2,1.15,P); pendant(g,kx0+.3,YC,-7.1,.8,P); }
+      if (!cut){ pendant(g,kx1-.3,CE,-7.2,1.15+CE-YC,P); pendant(g,kx0+.3,CE,-7.1,.8+CE-YC,P); }
     } else {
       fKitch(grp(g,kx0,fy,zb0),kx1-kx0,P);
       B(g,kx0,kx0+.36,fy+1.0,fy+1.04,-7.35,-6.15,P.wood); B(g,kx0,kx0+.03,fy+.6,fy+1.0,-7.3,-7.2,M.black); B(g,kx0,kx0+.03,fy+.6,fy+1.0,-6.3,-6.2,M.black);
@@ -1826,10 +1915,12 @@ function interiorFF(g, S, cut){
   if (!cut){
     [[1.75,-5.1],[3.0,-3.6],[1.4,-3.6],[4.6,-4.4],[7.1,-6.4]].forEach(([x,z]) => dl(g,x,CE,z)); dl(g,2.85,H2-.15,-9.3);
     if (L === 'A'){ dl(g,4.45,CE,-7.05); B(g,.45,3.05,CE-.03,CE-.01,zb0+.04,zb0+.1,M.led); }
-    else if (L === 'B'){ dl(g,1.55,YC,-6.7); B(g,2.9,XL-.1,YC-.03,YC-.01,zb0+.04,zb0+.1,M.led); }
-    else if (L === 'D'){ dl(g,2.6,YC,-7.2); dl(g,4.6,YC,-7.2); B(g,1.0,4.9,YC-.03,YC-.01,-6.17,-6.11,M.led); }
-    else { dl(g,3.0,YC,-7.2); dl(g,1.0,YC,-7.2); B(g,1.3,XL-.1,YC-.03,YC-.01,-6.14,-6.08,M.led); }
-    if (P.pend === 'lantern' || P.pend === 'globe'){ const bx = L === 'B' ? [3.15,5.59,zb0+.2] : L === 'C' ? [2.13,4.37,-5.95] : [.62,2.88,zb0+.2]; pendant(g,bx[0],YC,bx[2],1.15,P); pendant(g,bx[1],YC,bx[2],1.15,P); }
+    else if (L === 'B'){ dl(g,1.55,CE,-6.7); B(g,2.9,XL-.1,CE-.03,CE-.01,zb0+.04,zb0+.1,M.led); }
+    else if (L === 'D'){ dl(g,2.6,CE,-7.2); dl(g,4.6,CE,-7.2); B(g,1.0,4.9,CE-.03,CE-.01,-6.17,-6.11,M.led); }
+    else if (L === 'E'){ dl(g,1.6,CE,-6.7); dl(g,4.45,CE,-7.1); pendant(g,5.45,CE,-6.33,CE-fy-1.55,P); }
+    else if (L === 'F'){ dl(g,1.65,CE,-6.7); dl(g,4.45,CE,-7.1); }
+    else { dl(g,3.0,CE,-7.2); dl(g,1.0,CE,-7.2); B(g,1.3,XL-.1,CE-.03,CE-.01,-6.14,-6.08,M.led); }
+    if ((P.pend === 'lantern' || P.pend === 'globe') && L !== 'E'){ const bx = L === 'B' ? [3.15,5.59,zb0+.2] : L === 'C' ? [2.13,4.37,-5.95] : L === 'F' ? [.64,2.66,zb0+.2] : [.62,2.88,zb0+.2]; pendant(g,bx[0],CE,bx[2],1.15+CE-YC,P); pendant(g,bx[1],CE,bx[2],1.15+CE-YC,P); }
     if (a2) [[9.15,-3.3],[9.15,-6.8]].forEach(([x,z]) => dl(g,x,YC,z));
   }
   /* ---- roof plates, pergola (whole model only) ---- */
@@ -1865,7 +1956,7 @@ const blockTex = col => cTex((x,s) => {
 });
 const ST = {
   conc:std(0xbcb9b1,.9), concN:std(0xee9f45,.75), block:tm(blockTex('#dedad2'),.95), blockN:tm(blockTex('#f3c07a'),.9),
-  steel:std(0x55585c,.45,.6), steelN:std(0xe0852a,.45,.5), form:std(0xb88a52,.8), prop:std(0x8a8d91,.4,.7), line:std(0xee9f45,.7),
+  steel:std(0x55585c,.45,.6), steelN:std(0xe0852a,.45,.5), hid:std(0xa8501c,.7), form:std(0xb88a52,.8), prop:std(0x8a8d91,.4,.7), line:std(0xee9f45,.7),
   mark:new THREE.MeshStandardMaterial({color:0xd9432f, transparent:true, opacity:.6, roughness:.6, depthWrite:false})
 };
 EDGED.add(ST.conc); EDGED.add(ST.concN);
@@ -1892,6 +1983,8 @@ const SWALLS = [
   ['z',WZ+.235,ZR,WX1-.2,WX1,WB,[[-9.6,-9.0,5.45,6.0]]]
 ];
 const SBEAMS = [[0,XS,ZR,ZR+.23],[0,.23,ZR+.23,-2.6],[.23,XL,-2.83,-2.6],[XL-.115,XL+.115,ZR+.23,ZT],[XS-.23,XS,ZR+.23,ZT],[.005,.235,-2.6,-1.015],[5.705,5.935,-2.6,-1.025],[.005,5.935,-1.025,-.785]];
+// hidden beams in the first slab, about 2 ft wide and as deep as the slab: between the iron poles, and from each pole back to the bedroom wall
+const HBEAMS = [[-.18,.42,-2.6,-1.2],[5.52,6.12,-2.6,-1.21],[-.18,6.12,-1.2,-.6]];
 function swall(g,w,y0,y1,m,lm){
   const [ax,a0,a1,c0,c1,top,ops] = w;
   const box = (u0,u1,v0,v1,mm,tex) => { if (u1-u0 < .004 || v1-v0 < .004) return; const a = ax === 'x' ? [u0,u1,v0,v1,c0,c1] : [c0,c1,v0,v1,u0,u1]; if (tex) TB(g,...a,mm,1); else B(g,...a,mm); };
@@ -1921,7 +2014,7 @@ function buildStep(g, n){
   if (n >= 2){
     SC.forEach(([,x0,x1,z0,z1]) => { B(g,x0,x1,H1,BB,z0,z1,mk('conc',2)); if (n < 5) bars((x0+x1)/2,(z0+z1)/2,BB,.55); });
     SF.forEach(([,x0,x1,z0,z1]) => { const x = (x0+x1)/2, z = (z0+z1)/2, m = mk('steel',2);   // iron pole: pedestal, base plate, pipe, cap plate
-      B(g,x-.2,x+.2,H1,H1+.15,z-.2,z+.2,mk('conc',2)); B(g,x-.15,x+.15,H1+.15,H1+.17,z-.15,z+.15,m); CY(g,x,H1+.17,BB-.02,z,.075,m); B(g,x-.13,x+.13,BB-.02,BB,z-.13,z+.13,m); });
+      B(g,x-.2,x+.2,H1,H1+.15,z-.2,z+.2,mk('conc',2)); B(g,x-.15,x+.15,H1+.15,H1+.17,z-.15,z+.15,m); CY(g,x,H1+.17,YC-.02,z,.075,m); B(g,x-.13,x+.13,YC-.02,YC,z-.13,z+.13,m); });
     SW.forEach(([,x0,x1,z0,z1]) => { B(g,x0,x1,H1,WB,z0,z1,mk('conc',2)); if (n < 5) bars((x0+x1)/2,(z0+z1)/2,WB,.5); });
   }
   // steps 3 and 4: walls to door height, then lintels and walls up to the beams
@@ -1930,7 +2023,8 @@ function buildStep(g, n){
   // step 5: beams and slabs, with shuttering and props while it is the current step
   if (n >= 5){
     const c = mk('conc',5);
-    SBEAMS.forEach(([x0,x1,z0,z1]) => B(g,x0,x1,BB,YC,z0,z1,c));
+    SBEAMS.slice(0,5).forEach(([x0,x1,z0,z1]) => B(g,x0,x1,BB,YC,z0,z1,c));   // ring beam on the walls
+    if (n === 5) HBEAMS.forEach(([x0,x1,z0,z1]) => B(g,x0,x1,YC+.15,YC+.158,z0,z1,ST.hid));   // hidden beams: inside the slab, marked on top
     // outer slab: only a border round the room (wide in front, narrow on the sides and back); nothing over the rooms or the stair tower
     const border = [[-.6,XL,-2.6,.25],[XL,XS+.6,ZS,.25],[-.6,0,ZR-.4,-2.6],[0,XS+.6,ZR-.4,ZR],[XS,XS+.6,ZR,ZS]];
     border.forEach(([x0,x1,z0,z1]) => B(g,x0,x1,YC,YC+.15,z0,z1,c));
@@ -2030,12 +2124,16 @@ const VIEWS = {
   closet:{p:[4.2,5.35,-7.95], t:[5.15,4.65,-6.1], eye:true, int:true},
   wash:{p:[4.0,5.35,-8.42], t:[1.9,4.45,-10.1], eye:true, int:true},
   kitchen:{p:[7.6,5.35,-4.85], t:[6.5,4.5,-8.0], eye:true, int:true},
-  flex:{p:[8.75,5.35,-7.4], t:[9.6,4.6,-2.3], eye:true, int:true}
+  flex:{p:[8.75,5.35,-7.4], t:[9.6,4.6,-2.3], eye:true, int:true},
+  below:{p:[-7.1,1.0,-.3], t:[2.4,5.8,-4.6], low:true},
+  under:{p:[4.5,H1+.45,-3.15], t:[2.4,YC+.6,-6.6], eye:true, int:true}
 };
 const camera = new THREE.PerspectiveCamera(34, 1, .5, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = .08;
 controls.minDistance = 7; controls.maxDistance = 75; controls.maxPolarAngle = Math.PI*.495;
+// the camera may swing down to just above the ground, so the model can be seen from below
+const groundLimit = () => { const d = camera.position.distanceTo(controls.target) || 1; return Math.min(Math.PI*.97, Math.acos(Math.max(-1, Math.min(1, (.35 - controls.target.y)/d)))); };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tween = null, needs = true, viewName = 'left';
 const req = () => { needs = true; };
@@ -2051,7 +2149,7 @@ function goView(name, instant){
   const v = VIEWS[name]; viewName = name;
   const {p,t,fov} = viewPose(name, camera.aspect), tt = v.eye ? p.clone().add(t.clone().sub(p).normalize().multiplyScalar(.8)) : t;
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
-  const lim = () => { controls.minDistance = v.eye ? .15 : v.int ? 3 : 7; controls.maxDistance = v.eye ? 2.5 : 75; controls.maxPolarAngle = v.eye ? Math.PI*.85 : Math.PI*.495; };
+  const lim = () => { controls.minDistance = v.eye ? .15 : v.low ? 1.5 : v.int ? 3 : 7; controls.maxDistance = v.eye ? 2.5 : 75; controls.maxPolarAngle = v.eye ? Math.PI*.92 : groundLimit(); };
   if (!v.eye && typeof showHouse === 'function' && houses) showHouse(shownKey());
   if (instant || reduce){ camera.position.copy(p); controls.target.copy(tt); camera.fov = fov; camera.updateProjectionMatrix(); lim(); controls.update(); tween = null; showHouse(shownKey()); req(); return; }
   controls.minDistance = .1; controls.maxDistance = 500; controls.maxPolarAngle = Math.PI*.85;
@@ -2066,9 +2164,11 @@ const isInt = id => id.startsWith('i-');
 { const vB = {bed:{p:[1.35,5.5,-3.0], t:[4.7,4.45,-7.4]}, sit:{p:[4.6,5.5,-3.0], t:[1.1,4.45,-5.0]}, closet:{p:[2.35,5.4,-5.75], t:[.5,4.6,-6.6]}, wash:{p:[1.6,5.4,-8.45], t:[4.0,4.45,-10.05]}, kitchen:{p:[7.6,5.35,-4.85], t:[6.6,4.5,-8.0]}};
   const vC = {bed:{p:[5.0,5.6,-2.95], t:[2.5,4.4,-6.3]}, sit:{p:[4.95,5.45,-3.15], t:[.6,4.45,-4.7]}, closet:{p:[1.0,5.4,-6.55], t:[4.6,4.6,-7.6]}, wash:{p:[4.2,5.4,-8.45], t:[2.3,4.45,-10.1]}, kitchen:{p:[7.65,5.35,-4.85], t:[6.9,4.5,-7.6]}};
   const vD = {bed:{p:[4.6,5.55,-3.05], t:[1.5,4.4,-6.2]}, sit:{p:[1.0,5.55,-3.05], t:[4.6,4.45,-5.4]}, closet:{p:[5.4,5.4,-6.75], t:[1.0,4.6,-7.4]}};
-  for (const id in STY){ const L = STY[id].lay; if (L === 'A') continue; const set = L === 'B' ? vB : L === 'D' ? vD : vC;
+  const vE = {bed:{p:[3.3,5.4,-6.25], t:[5.7,4.35,-7.45]}, sit:{p:[5.05,5.5,-5.6], t:[1.2,4.45,-3.35]}, closet:{p:[2.5,5.4,-5.55], t:[.9,4.5,-7.9]}, wash:{p:[1.6,5.4,-8.45], t:[4.0,4.45,-10.05]}};
+  const vF = {bed:{p:[2.65,5.4,-5.45], t:[1.0,4.35,-7.9]}, sit:{p:[4.9,5.5,-3.0], t:[1.4,4.45,-5.0]}, closet:{p:[3.35,5.4,-6.35], t:[5.5,4.5,-7.9]}, wash:{p:[4.2,5.4,-8.45], t:[2.3,4.45,-10.1]}};
+  for (const id in STY){ const L = STY[id].lay; if (L === 'A') continue; const set = L === 'B' ? vB : L === 'D' ? vD : L === 'E' ? vE : L === 'F' ? vF : vC;
     for (const v in set){ VIEWS[v].alt = VIEWS[v].alt || {}; VIEWS[v].alt[id] = set[v]; } } }
-const modelKey = (id, view) => isInt(id) && VIEWS[view] && VIEWS[view].eye ? id + ':full' : id;
+const modelKey = (id, view) => isInt(id) && VIEWS[view] && VIEWS[view].eye && BUILD[id + ':full'] ? id + ':full' : id;
 function house(id){ if (!houses[id]){ const g = new THREE.Group(); BUILD[id](g); if (id !== 'today' && !isInt(id) && !id.startsWith('st-')) washFF(g, id === 'ta-flush' ? 6.5 : H2); houses[id] = bake(g); if (id.endsWith(':full')) intLights(houses[id]); houses[id].visible = false; scene.add(houses[id]); } return houses[id]; }
 let cur = 'continuum', showToday = false;
 const shownId = () => showToday ? 'today' : cur;
@@ -2121,7 +2221,7 @@ const MR_LBL = {
   'st-3':[L1('मोठी खिडकी','10′8″ × 6′9″',2.4,H1+1.4,-2.55), L1('डेकचा दरवाजा','3′1″ × 7′7″',4.95,H1+1.2,-2.55), L1('बाजूची खिडकी','4′11″ × 5′3″',-.05,H1+1.4,-6.1),
     L1('काचेचा दरवाजा','2′7″ × 7′10″',XS+.05,H1+1.2,-5.55), L1('स्नानगृहाचा दरवाजा','2′7″ × 6′11″',3.75,H1+1.0,-8.0), L1('6′11″ पर्यंत ब्लॉक','',1.5,LL+.3,-8.2)],
   'st-4':[L1('लिंटेल','प्रत्येक उघडण्यावर 6 इंच',3.75,LL+.55,-8.2), L1('8′4″ पर्यंत भिंती','रिंग बीमच्या खालपर्यंत',0.1,BB+.3,-6.0), L1('रिंग बीमच लिंटेल','मोठ्या खिडकीवर',2.4,BB+.3,-2.55)],
-  'st-5':[L1('बॉर्डर स्लॅब 6 इंच','फक्त खोलीच्या बाहेर',2.6,YC+.5,-1.3), L1('खोली उघडी राहते','भिंती वर जातात',3.0,YC+.3,-5.4), L1('रिंग बीम','खोलीच्या प्रत्येक भिंतीवर',0.1,YC+.35,-6.6), L1('टेकू','14 दिवस, किंवा इंजिनिअर सांगतील तसे',2.4,H1+1.4,-1.7), L1('जिन्याचा टॉवर','स्लॅब नाही; त्याचे छत तसेच',7.1,YC+.3,-3.4)],
+  'st-5':[L1('बॉर्डर स्लॅब 6 इंच','फक्त खोलीच्या बाहेर',2.6,YC+.5,-1.3), L1('खोली उघडी राहते','भिंती वर जातात',3.0,YC+.3,-5.4), L1('रिंग बीम','खोलीच्या प्रत्येक भिंतीवर',0.1,YC+.35,-6.6), L1('टेकू','14 दिवस, किंवा इंजिनिअर सांगतील तसे',2.4,H1+1.4,-1.7), L1('जिन्याचा टॉवर','स्लॅब नाही; त्याचे छत तसेच',7.1,YC+.3,-3.4), L1('लपलेले बीम','स्लॅबमध्येच, खालून सपाट',3.0,YC+.5,-.9)],
   'st-6':[L1('10′11″ पर्यंत भिंती','बॉर्डर स्लॅबच्या वर',0.1,RB+.3,-6.0), L1('काचेच्या पट्टीसाठी उघडणे','1′8″ उंच',3.0,YC+.75,-2.5), L1('टॉवरच्या भिंती वाढवल्या','टॉवरच्या सध्याच्या छतावर',7.1,RB+.3,-2.6)],
   'st-7':[L1('खोलीचा छताचा स्लॅब','जमिनीपासून छत 11′11″',3.0,RS+.6,-5.2), L1('छत टॉवरही झाकते','',7.1,RS+.5,-3.4), L1('टेकू','बॉर्डर स्लॅबवर',2.4,YC+.7,-1.9), L1('स्नानगृहाचे छत','आणि 1′6″ कठडा',2.85,H2+.9,-10.4)],
   'st-8':[L1('खिडकीची चौकट','2′0″ खोल, 10 इंची कडा',2.4,YC+.25,-1.95), L1('डेक','वॉटरप्रूफ छतावर, पट्ट्यांवर',3.2,H1+.5,-1.1)],
@@ -2149,9 +2249,9 @@ const MR_STEPS = [
   build:['नवीन कॉलमच्या सळ्या जुन्या सळ्यांवर लॅप करा, किंवा जुन्या सळ्या आखूड असतील तिथे ड्रिल करून इपॉक्सीने बसवा, ड्रॉइंगप्रमाणे.',
    'कॉलमचे शटरिंग ओळंब्यात आणि आधार देऊन बसवा; दोन्ही बाजूंनी ओळंब्याने तपासा.',
    'C1–C3 आणि N1–N3 रिंग बीमपर्यंत, म्हणजे जमिनीपासून 8′4″ पर्यंत ओता (टप्पा 6 मध्ये ते पुढे वर जातील); स्नानगृहाचे कॉलम W1–W2 8′11″ पर्यंत.',
-   'डेकच्या पुढच्या कोपऱ्यांवर दोन लोखंडी खांब S1 आणि S2 बसवा: प्रत्येक जुन्या कॉलमच्या वर चार ॲंकर बोल्ट असलेला छोटा काँक्रीटचा चौथरा, त्यावर स्टीलची बेस प्लेट, खांब ओळंब्यात, आणि समोरचा बीम घेण्यासाठी वर कॅप प्लेट.',
+   'डेकच्या पुढच्या कोपऱ्यांवर दोन लोखंडी खांब S1 आणि S2 बसवा: प्रत्येक जुन्या कॉलमच्या वर चार ॲंकर बोल्ट असलेला छोटा काँक्रीटचा चौथरा, त्यावर स्टीलची बेस प्लेट, खांब ओळंब्यात, आणि स्लॅबच्या खालच्या पातळीला लपलेला बीम घेण्यासाठी कॅप प्लेट.',
    'बीमसाठी वर सळ्या बाहेर ठेवा. किमान 7 दिवस क्युरिंग करा (उन्हाळ्यात 10 दिवस).'],
-  sizes:[['कॉलम (साधारण)','9 × 9 इंच, किंवा ड्रॉइंगप्रमाणे','230 × 230'],['रिंग बीमच्या खालपर्यंत उंची','8′4″','2550'],['स्नानगृहाचे कॉलम','8′11″','2700'],['लोखंडी खांब S1, S2','सुमारे 6 इंची पाईप, 7′10″ उंच','सुमारे 150, 2380 उंच'],['खांबाची बेस प्लेट आणि चौथरा','12 × 12 इंची प्लेट, 16 इंची चौथऱ्यावर','300 × 300, 400 वर'],['शयनकक्षाच्या भिंतीपासून खांब','5′7″','1700']],
+  sizes:[['कॉलम (साधारण)','9 × 9 इंच, किंवा ड्रॉइंगप्रमाणे','230 × 230'],['रिंग बीमच्या खालपर्यंत उंची','8′4″','2550'],['स्नानगृहाचे कॉलम','8′11″','2700'],['लोखंडी खांब S1, S2','सुमारे 6 इंची पाईप, 8′9″ उंच','सुमारे 150, 2660 उंच'],['खांबाची बेस प्लेट आणि चौथरा','12 × 12 इंची प्लेट, 16 इंची चौथऱ्यावर','300 × 300, 400 वर'],['शयनकक्षाच्या भिंतीपासून खांब','5′7″','1700']],
   check:['प्रत्येक कॉलम पूर्ण उंचीत ¼ इंचाच्या आत ओळंब्यात.','कॉलमचे मध्य टप्पा 1 मधील भिंतींच्या रेषांशी जुळतात.','बाजूचे शटरिंग 1 दिवसानंतर काढा; क्युरिंग चालू ठेवा.'],
   eng:['कॉलमचे अंतिम आकार आणि सळ्या.','लोखंडी खांब S1 आणि S2 साठी पाईपचा आकार व जाडी, बेस प्लेट आणि ॲंकर बोल्ट.','खांब जुन्या कॉलमवर उभे असल्याने स्लॅब त्यांच्या पुढे डेकच्या कडेपर्यंत सुमारे 3′9″ जातो.']},
  {id:'st-3', name:'दाराच्या उंचीपर्यंत भिंती',
@@ -2175,15 +2275,15 @@ const MR_STEPS = [
   check:['लिंटेल पातळीत, आणि भार देण्याआधी क्युरिंग झालेले.','भिंतींचा वरचा भाग सगळीकडे एका पातळीत, बीमच्या शटरिंगसाठी तयार.'],
   eng:['लिंटेलमधील सळ्या.']},
  {id:'st-5', name:'रिंग बीम आणि बॉर्डर स्लॅब',
-  idea:'खोलीच्या भिंतींवर रिंग बीम ओता, आणि बाहेरचा स्लॅब: फक्त खोलीभोवतीची बॉर्डर, समोर डेकच्या कडेपर्यंत रुंद, बाजूंना आणि मागे अरुंद. खोल्यांवर किंवा जिन्याच्या टॉवरवर काहीही ओतायचे नाही; भिंती पुढच्या टप्प्यात वर जात राहतात.',
+  idea:'खोलीच्या भिंतींवर रिंग बीम ओता, आणि बाहेरचा स्लॅब: फक्त खोलीभोवतीची बॉर्डर, समोर डेकच्या कडेपर्यंत रुंद, बाजूंना आणि मागे अरुंद. खोल्यांवर किंवा जिन्याच्या टॉवरवर काहीही ओतायचे नाही; भिंती पुढच्या टप्प्यात वर जात राहतात. समोरचे बीम स्लॅबमध्येच लपलेले (हिडन बीम) आहेत, त्यामुळे स्लॅब खालून सपाट दिसतो.',
   build:['खोलीच्या सगळ्या भिंतींवर रिंग बीमचे शटरिंग लावा, आणि बॉर्डर स्लॅबसाठी टेकू व शटरिंग: समोर डेकच्या कडेपर्यंत, गेटकडे आणि उजवीकडे 2 फूट, मागे 1′4″. जिन्याचा टॉवर मोकळा ठेवा: त्याचे सध्याचे छत तसेच राहते.',
-   'समोरचा बीम लोखंडी खांब S1 आणि S2 वर टेकतो: शटरिंग लावण्याआधी खांब ओळंब्यात आणि कॅप प्लेट पातळीत आहेत का ते तपासा.',
+   'या स्लॅबखाली कोणताही बीम लटकत नाही. समोरचे बीम (दोन लोखंडी खांबांमधला, आणि प्रत्येक खांबापासून शयनकक्षाच्या भिंतीपर्यंतचा) लपलेले बीम आहेत: त्यांच्या सळ्या स्लॅबच्या जाडीतच असतात, त्यामुळे खालची बाजू सपाट राहते. खालचे संपूर्ण शटरिंग सपाट लावा, आणि लोखंडी खांब ओळंब्यात व त्यांच्या कॅप प्लेट शटरिंगच्या पातळीत आहेत का ते तपासा.',
    'रिंग बीम व बाहेरच्या स्लॅबच्या सळ्या ड्रॉइंगप्रमाणे बांधा. हा स्लॅब कँटिलिव्हर (एका बाजूने अधांतरी) आहे, त्यामुळे वरच्या सळ्याच खरे काम करतात: ओतण्याआधी दोनदा तपासा.',
    'पुढच्या टप्प्यासाठी कॉलमच्या सळ्या रिंग बीममधून वर बाहेर ठेवा. बाहेरच्या दिव्यांसाठी समोरच्या कडेखाली कॉन्ड्युट बसवा.',
    'ओता आणि किमान 7 दिवस क्युरिंग करा (उन्हाळ्यात 10). समोरच्या पुढे आलेल्या भागाखालचे आणि इतर कँटिलिव्हरखालचे टेकू किमान 14 दिवस, किंवा इंजिनिअर सांगतील तितके जास्त दिवस ठेवा.'],
-  sizes:[['रिंग बीम (साधारण)','9 × 12 इंच, वरची पातळी 9′4″','230 × 300, वरची पातळी 2850'],['बॉर्डर स्लॅब','6 इंच, वरची पातळी 9′10″','150, वरची पातळी 3000'],['शयनकक्षाच्या भिंतीसमोर','9′4″, S1 व S2 वर','2850'],['गेटकडे आणि उजवीकडे','2′0″','600'],['मागे','1′4″','400']],
-  check:['शटरिंग पातळीत, टेकू मजबूत फळ्यांवर; स्लॅबची जाडी गेजने तपासलेली.','सळ्यांखाली कव्हर ब्लॉक.','खोल्यांवर किंवा जिन्याच्या टॉवरवर काहीही ओतलेले नाही.'],
-  eng:['रिंग बीम व बॉर्डर स्लॅबच्या सळ्या, विशेषतः लोखंडी खांबांच्या पुढे आलेला समोरचा भाग.','जिन्याच्या टॉवरसमोरची बॉर्डर, सुमारे 9′6″ रुंद आणि 6′10″ खोल, आता टॉवरवर टेकत नाही: टॉवरच्या समोरच्या भिंतीवर बीम किंवा कोपऱ्यात तिसरा लोखंडी खांब लागू शकतो.']},
+  sizes:[['रिंग बीम (साधारण)','9 × 12 इंच, वरची पातळी 9′4″','230 × 300, वरची पातळी 2850'],['बॉर्डर स्लॅब','6 इंच, वरची पातळी 9′10″','150, वरची पातळी 3000'],['शयनकक्षाच्या भिंतीसमोर','9′4″, S1 व S2 वर','2850'],['गेटकडे आणि उजवीकडे','2′0″','600'],['मागे','1′4″','400'],['लपलेले बीम (हिडन बीम)','सुमारे 2 फूट रुंद, स्लॅबच्या पूर्ण जाडीचे','सुमारे 600 रुंद']],
+  check:['शटरिंग पातळीत, टेकू मजबूत फळ्यांवर; स्लॅबची जाडी गेजने तपासलेली.','सळ्यांखाली कव्हर ब्लॉक.','स्लॅबची खालची बाजू सपाट: खाली कोणताही बीम नाही.','खोल्यांवर किंवा जिन्याच्या टॉवरवर काहीही ओतलेले नाही.'],
+  eng:['रिंग बीम व बॉर्डर स्लॅबच्या सळ्या, विशेषतः लोखंडी खांबांच्या पुढे आलेला समोरचा भाग.','दोन लोखंडी खांबांमधला लपलेला बीम सुमारे 18 फूट लांब आहे; तिथे स्लॅब जाड करावा लागू शकतो, खालून सपाटच ठेवून.','जिन्याच्या टॉवरसमोरची बॉर्डर, सुमारे 9′6″ रुंद आणि 6′10″ खोल, आता टॉवरवर टेकत नाही: टॉवरच्या समोरच्या भिंतीवर बीम किंवा कोपऱ्यात तिसरा लोखंडी खांब लागू शकतो.']},
  {id:'st-6', name:'बॉर्डर स्लॅबवर भिंती',
   idea:'कॉलम आणि भिंती बॉर्डर स्लॅबच्या वर छताच्या बीमच्या खालपर्यंत पुढे बांधा, काचेच्या पट्टीसाठी उघडणी सोडून. जिन्याच्या टॉवरच्या भिंती त्याच्या सध्याच्या छतावर त्याच उंचीपर्यंत वाढवा.',
   build:['कॉलम रिंग बीमपासून छताच्या बीमपर्यंत वाढवा.',
@@ -2258,12 +2358,12 @@ function dvTree(el){ const w = document.createTreeWalker(el, NodeFilter.SHOW_TEX
 /* ---------- विभाग ---------- */
 const notes = $('#notes'), viewsEl = $('#views'), stepper = $('#stepper'), nums = $('#nums');
 const VNAME = {front:'समोरून', left:'गेटचा कोपरा', right:'उजवा कोपरा', aerial:'उंचावरून', back:'मागून', top:'सरळ वरून',
-  doll:'छताशिवाय', plan:'आराखडा', bed:'पलंग', sit:'सोफा व टेबल', closet:'कपड्यांची खोली', wash:'स्नानगृह', kitchen:'चहा-कॉफी कोपरा'};
-const EXT = ['left','front','right','aerial','back'], INT = ['doll','plan','bed','sit','closet','wash','kitchen'];
-const V_EXT = {aerial:VIEWS.aerial, right:VIEWS.right, back:VIEWS.back};
-const V_STEP = {aerial:{p:[-6.6,16.6,8.4], t:[4.0,4.3,-5.6]}, right:{p:[17.5,9.5,9.5], t:[4.6,4.6,-4.9]}, back:{p:[-6.5,10.5,-20], t:[4.0,4.6,-6.5]}};
+  below:'खालून', under:'खालून वर', doll:'छताशिवाय', plan:'आराखडा', bed:'पलंग', sit:'सोफा व टेबल', closet:'कपड्यांची खोली', wash:'स्नानगृह', kitchen:'चहा-कॉफी कोपरा'};
+const EXT = ['left','front','right','aerial','back','below'], INT = ['doll','plan','bed','sit','closet','wash','kitchen','under'];
+const V_EXT = {aerial:VIEWS.aerial, right:VIEWS.right, back:VIEWS.back, below:VIEWS.below};
+const V_STEP = {aerial:{p:[-6.6,16.6,8.4], t:[4.0,4.3,-5.6]}, right:{p:[17.5,9.5,9.5], t:[4.6,4.6,-4.9]}, back:{p:[-6.5,10.5,-20], t:[4.0,4.6,-6.5]}, below:{p:[3.4,H1+.8,-.15], t:[1.9,YC+.55,-2.45], low:true}};
 const N = MR_STEPS.length;
-const chipsFor = (sec, id) => sec === 'antarang' ? INT : sec !== 'tappa' ? EXT : id === 'i-4f' ? INT : id === 'i-4fs' ? ['doll','plan'] : ['aerial','front','left','right','back','top'];
+const chipsFor = (sec, id) => sec === 'antarang' ? INT : sec !== 'tappa' ? EXT : id === 'i-4f' ? INT : id === 'i-4fs' ? ['doll','plan'] : ['aerial','front','left','right','back','top','below'];
 const nb = s => s.replace(/ × /g, '\u00a0×\u00a0').replace(/(\d) (इंच|फूट|भाग)/g, '$1\u00a0$2');
 const li = a => a.map(x => `<li>${x}</li>`).join('');
 const pal = (a, lab) => `<ul class="pal" aria-label="${lab}">${a.map(([c,n]) => `<li><b style="background:${c}"></b>${n}</li>`).join('')}</ul>`;
@@ -2337,7 +2437,7 @@ addEventListener('keydown', e => {
 const lblEl = $('#labels'); let lblItems = [];
 function setLabels(list){ lblEl.innerHTML = list.map(([n,z]) => `<span class="lbl">${n}${z ? `<small>${z}</small>` : ''}</span>`).join(''); dvTree(lblEl); lblItems = list.map(([n,z,q],i) => ({q, el:lblEl.children[i]})); placeLabels(); }
 function placeLabels(){
-  const show = lblItems.length > 0 && VIEWS[viewName] && !VIEWS[viewName].eye && !tween; lblEl.hidden = !show; if (!show) return;
+  const show = lblItems.length > 0 && VIEWS[viewName] && !VIEWS[viewName].eye && !VIEWS[viewName].low && !tween; lblEl.hidden = !show; if (!show) return;
   const w = viewer.clientWidth, h = viewer.clientHeight, v = new THREE.Vector3();
   for (const l of lblItems){ v.set(l.q[0], l.q[1]+1.0, l.q[2]).project(camera); l.el.style.transform = `translate(${((v.x*.5+.5)*w).toFixed(1)}px,${((-v.y*.5+.5)*h).toFixed(1)}px) translate(-50%,-50%)`; }
 }
@@ -2348,7 +2448,7 @@ function setDusk(on){
   dusk = !!on;
   scene.background = dusk ? duskBg : dayBg; scene.environment = dusk ? duskEnv : dayEnv;
   scene.fog.color.set(dusk ? 0x6a6676 : 0xe3e7ea);
-  hemi.intensity = dusk ? .42 : .95; hemi.color.set(dusk ? 0x9fa8c8 : 0xeef2f7); hemi.groundColor.set(dusk ? 0x3b342f : 0x8d7f6d);
+  hemi.intensity = dusk ? .42 : .95; hemi.color.set(dusk ? 0x9fa8c8 : 0xeef2f7); hemi.groundColor.set(dusk ? 0x3b342f : 0xb3a690);
   sun.intensity = dusk ? .3 : 2.3; sun.color.set(dusk ? 0xffc29a : 0xfff2e2);
   M.led.emissiveIntensity = dusk ? 6 : .5;
   M.glass.emissive.set(dusk ? 0xffa95e : 0x000000); M.glass.emissiveIntensity = dusk ? .32 : 0;
@@ -2374,6 +2474,7 @@ function loop(now){
     camera.fov = tween.f0 + (tween.f1 - tween.f0)*e; camera.updateProjectionMatrix();
     if (k === 1){ const dn = tween.done; tween = null; if (dn) dn(); } needs = true;
   }
+  if (!tween && VIEWS[viewName] && !VIEWS[viewName].eye) controls.maxPolarAngle = groundLimit();
   if (controls.update() || needs){ renderer.render(scene, camera); placeLabels(); needs = false; }
 }
 
